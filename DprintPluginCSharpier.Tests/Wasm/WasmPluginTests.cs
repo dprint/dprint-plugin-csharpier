@@ -155,6 +155,18 @@ public class WasmPluginTests
     }
 
     [Test]
+    public void Fmt_EmptyFiles_Skips()
+    {
+        using var dir = CreateDirectory(DefaultConfig);
+        dir.WriteFile("file.cs", "");
+        dir.WriteFile("file.xml", "");
+        dir.WriteFile("App.config", "\uFEFF");
+
+        Assert.That(dir.Run("check").ExitCode, Is.Zero);
+        Assert.That(dir.ReadFile("file.xml"), Is.Empty);
+    }
+
+    [Test]
     public void Fmt_ConfigDiagnostics_Errors()
     {
         using var dir = CreateDirectory(

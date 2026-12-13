@@ -185,6 +185,16 @@ public class FileFormatterTests
         );
     }
 
+    [TestCase("file.cs", "")]
+    [TestCase("file.xml", "")]
+    [TestCase("file.csproj", "")]
+    [TestCase("file.config", "\uFEFF")]
+    public void Format_EmptyFile_Skips(string fileName, string input)
+    {
+        // the CSharpier CLI skips empty files, and an empty XML file isn't valid XML
+        Assert.That(Format(CreateFormatter(), fileName, input), Is.Null);
+    }
+
     [Test]
     public void Format_CSharpSyntaxError_Throws()
     {
