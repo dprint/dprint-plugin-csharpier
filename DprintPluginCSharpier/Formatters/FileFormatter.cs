@@ -42,7 +42,7 @@ public class FileFormatter
         var encoding = DetectEncoding(code);
         var preambleLength = encoding.Preamble.Length;
         var text = encoding.GetString(code, preambleLength, code.Length - preambleLength);
-        // the CSharpier CLI skips empty files too, which would otherwise be invalid XML
+        // an empty file isn't valid XML, and the CSharpier CLI skips empty files too
         if (text.Length == 0)
             return null;
         var result = CodeFormatter

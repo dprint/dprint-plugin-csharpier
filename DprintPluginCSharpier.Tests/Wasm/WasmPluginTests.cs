@@ -162,8 +162,11 @@ public class WasmPluginTests
         dir.WriteFile("file.xml", "");
         dir.WriteFile("App.config", "\uFEFF");
 
-        Assert.That(dir.Run("check").ExitCode, Is.Zero);
-        Assert.That(dir.ReadFile("file.xml"), Is.Empty);
+        var result = dir.Run("fmt");
+        Assert.That(result.ExitCode, Is.Zero, result.Output);
+        Assert.That(dir.ReadFileBytes("file.cs"), Is.Empty);
+        Assert.That(dir.ReadFileBytes("file.xml"), Is.Empty);
+        Assert.That(dir.ReadFileBytes("App.config"), Is.EqualTo(Encoding.UTF8.GetPreamble()));
     }
 
     [Test]
