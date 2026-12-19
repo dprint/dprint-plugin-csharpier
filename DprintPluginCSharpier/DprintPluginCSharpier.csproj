@@ -61,6 +61,15 @@
     </PropertyGroup>
   </Target>
 
+  <!-- RuntimeHelpers.EnsureSufficientExecutionStack checks the native stack rather than
+       NativeAOT-LLVM's 1 MiB GC shadow stack. Keep the native stack smaller so deep recursion
+       throws InsufficientExecutionStackException before overflowing the shadow stack. -->
+  <Target Name="LimitWasmNativeStackSize" BeforeTargets="SetupProperties" Condition="'$(RuntimeIdentifier)' == 'wasi-wasm'">
+    <PropertyGroup>
+      <IlcWasmStackSize>131072</IlcWasmStackSize>
+    </PropertyGroup>
+  </Target>
+
   <!-- The compiler doesn't recompile when the substitutions change, so update its response file when they do -->
   <Target Name="TouchIlcRspFileWhenSubstitutionsChange" AfterTargets="WriteIlcRspFileForCompilation" BeforeTargets="IlcCompile" Inputs="ILLink.Substitutions.xml" Outputs="%(ManagedBinary.IlcRspFile)" Condition="'$(RuntimeIdentifier)' == 'wasi-wasm'">
     <Touch Files="%(ManagedBinary.IlcRspFile)" />
