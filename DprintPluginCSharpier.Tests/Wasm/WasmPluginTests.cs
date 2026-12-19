@@ -199,7 +199,7 @@ public class WasmPluginTests
         dir.WriteFile("file.xml", "<a><b>\n");
         dir.WriteFile(
             "deep.cs",
-            $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 300))}; }}\n"
+            $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 100_000))}; }}\n"
         );
 
         var result = dir.Run("fmt");

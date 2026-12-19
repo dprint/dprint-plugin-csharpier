@@ -226,7 +226,8 @@ public class FileFormatterTests
     {
         var formatter = CreateFormatter();
         // CSharpier gives up on deeply nested binary expressions and returns empty code
-        var input = $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 300))}; }}\n";
+        var input =
+            $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 100_000))}; }}\n";
 
         Assert.That(
             () => Format(formatter, "file.cs", input),
