@@ -46,6 +46,8 @@
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="$(IlcLlvmVersion)" />
     <PackageReference Include="runtime.$(NETCoreSdkPortableRuntimeIdentifier).Microsoft.DotNet.ILCompiler.LLVM" Version="$(IlcLlvmVersion)" />
     <IlcArg Include="--substitution:$(MSBuildThisFileDirectory)ILLink.Substitutions.xml" />
+    <LinkerArg Include="-Wl,--wrap=S_P_CoreLib_System_Runtime_CompilerServices_RuntimeHelpers__EnsureSufficientExecutionStack" />
+    <LinkerArg Include="-Wl,--wrap=S_P_CoreLib_System_Runtime_CompilerServices_RuntimeHelpers__TryEnsureSufficientExecutionStack" />
   </ItemGroup>
 
   <ItemGroup>
@@ -64,5 +66,17 @@
   <!-- The compiler doesn't recompile when the substitutions change, so update its response file when they do -->
   <Target Name="TouchIlcRspFileWhenSubstitutionsChange" AfterTargets="WriteIlcRspFileForCompilation" BeforeTargets="IlcCompile" Inputs="ILLink.Substitutions.xml" Outputs="%(ManagedBinary.IlcRspFile)" Condition="'$(RuntimeIdentifier)' == 'wasi-wasm'">
     <Touch Files="%(ManagedBinary.IlcRspFile)" />
+  </Target>
+
+  <!-- Compile the GC shadow stack guard and include it in the Wasm link -->
+  <Target Name="CompileWasmStackGuard" BeforeTargets="LinkNativeLlvm" DependsOnTargets="SetupOSSpecificProps" Inputs="WasmStackGuard.c" Outputs="$(NativeIntermediateOutputPath)WasmStackGuard.o" Condition="'$(RuntimeIdentifier)' == 'wasi-wasm'">
+    <MakeDir Directories="$(NativeIntermediateOutputPath)" />
+    <Exec Command="$(CppCompiler) -target $(IlcLlvmTarget) -c $(WasmOptimizationSetting) &quot;$(MSBuildThisFileDirectory)WasmStackGuard.c&quot; -o &quot;$(NativeIntermediateOutputPath)WasmStackGuard.o&quot;" />
+  </Target>
+
+  <Target Name="AddWasmStackGuardToNativeLibraries" BeforeTargets="LinkNativeLlvm" DependsOnTargets="CompileWasmStackGuard" Condition="'$(RuntimeIdentifier)' == 'wasi-wasm'">
+    <ItemGroup>
+      <NativeLibrary Include="$(NativeIntermediateOutputPath)WasmStackGuard.o" />
+    </ItemGroup>
   </Target>
 </Project>
