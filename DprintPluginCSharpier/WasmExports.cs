@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -27,6 +29,7 @@ public static unsafe class WasmExports
     private static string? _errorText;
 
     [UnmanagedCallersOnly(EntryPoint = "dprint_plugin_version_4")]
+    [DynamicDependency(nameof(ThrowInsufficientExecutionStack), typeof(WasmExports))]
     public static uint DprintPluginVersion4() => 4;
 
     [UnmanagedCallersOnly(EntryPoint = "get_plugin_info")]
@@ -155,6 +158,11 @@ public static unsafe class WasmExports
         _sharedBytesLength = 0;
         return bytes;
     }
+
+    // called from WasmStackGuard.c when the NativeAOT-LLVM GC shadow stack approaches its limit
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowInsufficientExecutionStack() =>
+        throw new InsufficientExecutionStackException();
 
     [DllImport("dprint", EntryPoint = "host_has_cancelled")]
     [WasmImportLinkage]

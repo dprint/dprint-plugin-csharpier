@@ -199,7 +199,7 @@ public class WasmPluginTests
         dir.WriteFile("file.xml", "<a><b>\n");
         dir.WriteFile(
             "deep.cs",
-            $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 300))}; }}\n"
+            $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 100_000))}; }}\n"
         );
 
         var result = dir.Run("fmt");
@@ -371,6 +371,37 @@ public class WasmPluginTests
         );
         // the override isn't remembered
         Assert.That(editorService.FormatText(filePath, text), Is.Null);
+    }
+
+    [Test]
+    public void EditorService_DeepRecursion_ErrorsAndRecovers()
+    {
+        using var dir = CreateDirectory(DefaultConfig);
+        using var editorService = dir.StartEditorService();
+
+        var moderate =
+            $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 300))}; }}\n";
+        Assert.That(editorService.FormatText(dir.GetPath("moderate.cs"), moderate), Is.Not.Null);
+
+        var deepCSharp =
+            $"class A {{ int x = {string.Join(" + ", Enumerable.Repeat("1", 100_000))}; }}\n";
+        Assert.That(
+            () => editorService.FormatText(dir.GetPath("deep.cs"), deepCSharp),
+            Throws.Exception.With.Message.Contain("We can't handle this deep of recursion yet.")
+        );
+
+        var deepXml =
+            $"{string.Concat(Enumerable.Repeat("<a>", 5_000))}{string.Concat(Enumerable.Repeat("</a>", 5_000))}\n";
+        Assert.That(
+            () => editorService.FormatText(dir.GetPath("deep.xml"), deepXml),
+            Throws.Exception.With.Message.Contain("We can't handle this deep of recursion yet.")
+        );
+
+        // ensure the Wasm instance stays usable after unwinding from deep recursion
+        Assert.That(
+            editorService.FormatText(dir.GetPath("after.cs"), "class   After{}\n"),
+            Is.EqualTo("class After { }\n")
+        );
     }
 
     /// <summary>
