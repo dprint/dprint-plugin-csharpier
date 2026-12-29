@@ -7,8 +7,13 @@ const wasmPath = path.join(
   rootDir,
   "DprintPluginCSharpier/bin/Release/net10.0/wasi-wasm/publish/dprint-plugin-csharpier.wasm",
 );
+const targetWasmPath = path.join(__dirname, "plugin.wasm");
 // dprint resolves `npm:@dprint/csharpier@<version>` to the plugin.wasm at the root of the package
-fs.copyFileSync(wasmPath, path.join(__dirname, "plugin.wasm"));
+if (fs.existsSync(wasmPath)) {
+  fs.copyFileSync(wasmPath, targetWasmPath);
+} else if (!fs.existsSync(targetWasmPath)) {
+  throw new Error(`Could not find wasm file at ${wasmPath}`);
+}
 fs.copyFileSync(path.join(rootDir, "LICENSE"), path.join(__dirname, "LICENSE"));
 
 if (args.length > 0) {
